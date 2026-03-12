@@ -1,26 +1,105 @@
-@import "tailwindcss";
+@import 'tailwindcss';
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
+@theme {
+  --color-clinical-500: #2563eb;
+  --transition-delay-theme: 500ms;
 }
 
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
-}
-
-@media (prefers-color-scheme: dark) {
+@layer base {
   :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
+    /* 🌤️ MODO CLARO PRO */
+    --background: #eef2f7;
+    --foreground: #0f172a;
+
+    --card: #f8fafc;
+    --card-foreground: #1e293b;
+
+    --border: #e2e8f0;
+    --muted: #64748b;
+
+    --primary: #2563eb;
+  }
+
+  .dark {
+    /* 🌙 MODO OSCURO (EL TUYO PERFECCIONADO) */
+    --background: #020617;
+    --foreground: #f1f5f9;
+
+    --card: rgba(15, 23, 42, 0.7);
+    --card-foreground: #f8fafc;
+
+    --border: #1e293b;
+    --muted: #94a3b8;
+  }
+
+  html,
+  body {
+    background: radial-gradient(circle at top, #f1f5f9, #e2e8f0);
+    color: var(--foreground);
+    min-height: 100vh;
+    @apply antialiased transition-colors duration-500;
+  }
+
+  .dark body {
+    background: #020617;
   }
 }
 
-body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+@layer components {
+  /* 🟦 CARD BASE */
+  .card-clinical {
+    background: var(--card);
+    color: var(--card-foreground);
+    border: 1px solid var(--border);
+    border-radius: 2rem;
+    @apply transition-all duration-500 shadow-md;
+  }
+
+  .card-clinical:hover {
+    @apply -translate-y-1 shadow-xl;
+  }
+
+  /* 🌙 CARD OSCURA PREMIUM */
+  .card-clinical-dark {
+    background: linear-gradient(145deg, #020617, #0f172a);
+    border: 1px solid #1e293b;
+    color: white;
+    border-radius: 2rem;
+    @apply transition-all duration-500 shadow-xl;
+  }
+
+  .card-clinical-dark:hover {
+    @apply -translate-y-2 shadow-2xl shadow-blue-500/10;
+    border-color: #3b82f6;
+  }
+
+  /* 🌤️ CARD LIGHT PREMIUM */
+  .card-clinical-light {
+    background: linear-gradient(145deg, #ffffff, #f1f5f9);
+    border: 1px solid #e2e8f0;
+    color: #0f172a;
+    border-radius: 2rem;
+    @apply transition-all duration-500 shadow-md;
+  }
+
+  .card-clinical-light:hover {
+    @apply -translate-y-1 shadow-xl;
+  }
+
+  input,
+  select,
+  textarea {
+    @apply bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-800 text-slate-900 dark:text-white rounded-xl transition-colors;
+  }
+}
+
+/* Scroll */
+::-webkit-scrollbar {
+  width: 8px;
+}
+::-webkit-scrollbar-thumb {
+  background: #cbd5e1;
+}
+.dark ::-webkit-scrollbar-thumb {
+  background: #334155;
 }
