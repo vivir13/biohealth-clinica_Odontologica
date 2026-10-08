@@ -1,6 +1,6 @@
 'use client'
 
-import React, { useState } from 'react'
+import React, { useState, useEffect  } from 'react'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import {
@@ -16,19 +16,78 @@ import {
 } from 'lucide-react'
 import ThemeToggle from '@/components/ui/ThemeToggle'
 import LogoutButton from '@/components/ui/LogoutButton'
+import { rolePermissions } from '@/lib/permissions'
 
-const menuItems = [
-  { icon: LayoutDashboard, label: 'Panel General', href: '/dashboard' },
-  { icon: Users, label: 'Pacientes', href: '/dashboard/patients' },
-  { icon: Calendar, label: 'Agenda', href: '/dashboard/calendar' },
-  { icon: Activity, label: 'Tratamientos', href: '/dashboard/treatments' },
-  { icon: Package, label: 'Inventario', href: '/dashboard/inventory' },
-  { icon: Settings, label: 'Configuración', href: '/dashboard/settings' },
+const allMenuItems = [
+  {
+    icon: LayoutDashboard,
+    label: 'Panel General',
+    href: '/dashboard',
+    permission: 'dashboard',
+  },
+
+  {
+    icon: Users,
+    label: 'Pacientes',
+    href: '/dashboard/patients',
+    permission: 'patients',
+  },
+
+  {
+    icon: Calendar,
+    label: 'Agenda',
+    href: '/dashboard/calendar',
+    permission: 'calendar',
+  },
+
+  {
+    icon: Activity,
+    label: 'Tratamientos',
+    href: '/dashboard/treatments',
+    permission: 'treatments',
+  },
+
+  {
+    icon: Package,
+    label: 'Inventario',
+    href: '/dashboard/inventory',
+    permission: 'inventory',
+  },
+
+  {
+    icon: Settings,
+    label: 'Configuración',
+    href: '/dashboard/settings',
+    permission: 'settings',
+  },
 ]
 
 export const Sidebar = () => {
   const pathname = usePathname()
   const [open, setOpen] = useState(false)
+   const [userRole, setUserRole] =
+  useState<'admin' | 'doctor' | 'recepcion'>(
+    'recepcion'
+  )
+
+  useEffect(() => {
+  const saved = localStorage.getItem(
+    'biohealth_user'
+  )
+
+  if (saved) {
+    const user = JSON.parse(saved)
+
+    console.log('ROL DETECTADO =>', user.role)
+
+    setUserRole(user.role)
+  }
+}, [])
+
+  const menuItems = allMenuItems.filter((item) =>
+    rolePermissions[userRole]?.includes(item.permission)
+  )
+
 
   return (
     <>

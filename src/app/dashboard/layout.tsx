@@ -1,22 +1,21 @@
 'use client'
 
-import { useRouter } from 'next/navigation'
-import { useEffect } from 'react'
+import { Sidebar } from '@/components/layout/Sidebar'
 
 export default function DashboardLayout({
   children,
 }: {
   children: React.ReactNode
 }) {
-  const router = useRouter()
+  return (
+    <div className='flex min-h-screen w-full overflow-hidden'>
+      <Sidebar />
 
-  useEffect(() => {
-    const user = localStorage.getItem('biohealth_user')
-
-    if (!user) {
-      router.push('/login')
-    }
-  }, [])
-
-  return <div>{children}</div>
+      <main className='flex-1 min-h-screen overflow-x-hidden overflow-y-auto'>
+        
+          {children}
+      
+      </main>
+    </div>
+  )
 }

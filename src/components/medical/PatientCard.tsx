@@ -9,6 +9,10 @@ import {
   CheckCircle2,
 } from 'lucide-react'
 
+import PatientNotes from './PatientNotes'
+import { useRouter } from 'next/navigation'
+
+
 interface PatientCardProps {
   notes?: string
   patientName: string
@@ -33,19 +37,37 @@ export const PatientCard = ({
   onViewAppointments,
   healthScore = 75,
 }: PatientCardProps) => {
+  console.log('PATIENT ID RECIBIDO =>', patientId)
+
+  const router = useRouter()
+  const openRadiology = () => {
+  router.push(
+    `/patients/${patientId}/radiology`
+  )
+}
+
   const openWhatsApp = () => {
-    const message = `Hola ${patientName}, te contactamos de BioHealth para tu seguimiento médico.`
-    const url = `https://wa.me/${phone.replace(/\+/g, '')}?text=${encodeURIComponent(message)}`
-    window.open(url, '_blank')
+  if (!phone) {
+    alert('El paciente no tiene teléfono registrado')
+    return
   }
+
+  const cleanPhone = phone.replace(/\D/g, '')
+
+  const message =
+    `Hola ${patientName}, te contactamos de BioHealth para tu seguimiento médico.`
+  window.open(
+    `https://wa.me/${cleanPhone}?text=${encodeURIComponent(message)}`,
+    '_blank'
+  )
+}
 
   return (
     <div
-      className='bg-white/70 dark:bg-slate-900/10
-      backdrop-blur-xl
+      className='bg-white dark:bg-[#0f172a]
       rounded-[40px]
-      shadow-xl shadow-slate-200/40 dark:shadow-black/30
-      border border-slate-200/60 dark:border-slate-800
+      shadow-xl shadow-slate-200/30 dark:shadow-none
+      border border-slate-100 dark:border-slate-800/60
       overflow-hidden sticky top-8 transition-all
     '
     >
@@ -77,8 +99,6 @@ export const PatientCard = ({
               stroke='currentColor'
               strokeWidth='6'
               fill='transparent'
-              strokeDasharray={264}
-              strokeDashoffset={264 - (264 * healthScore) / 100}
               className='text-blue-500 transition-all duration-1000 ease-out'
             />
           </svg>
@@ -86,14 +106,12 @@ export const PatientCard = ({
           {/* ✅ AVATAR REDONDO PRO */}
           <div className='absolute inset-0 flex items-center justify-center'>
             <div
-              className='w-16 h-16 rounded-full
-              bg-gradient-to-br from-slate-900 to-slate-700
-              dark:from-slate-900 dark:to-slate-900
+             className='w-16 h-16 rounded-full
+              bg-[#0f172a] dark:bg-[#070b19]
               flex items-center justify-center
-              text-white
               shadow-lg
-              ring-4 ring-white dark:ring-slate-900'
-            >
+              ring-4 ring-white dark:ring-[#0f172a]'>
+
               <User
                 size={30}
                 strokeWidth={1.5}
@@ -114,7 +132,7 @@ export const PatientCard = ({
 
         {/* TAGS */}
         <div className='flex gap-2 mt-4'>
-          <span className='text-[9px] bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-300 px-3 py-1.5 rounded-full font-black tracking-widest uppercase'>
+          <span className='text-[9px] bg-slate-100 dark:bg-slate-800 text-[#0f172a] dark:text-slate-300 px-3 py-1.5 rounded-full font-black tracking-widest uppercase'>
             {patientId}
           </span>
           <span className='text-[9px] bg-blue-50 dark:bg-blue-500/10 text-blue-600 dark:text-blue-400 px-3 py-1.5 rounded-full font-black tracking-widest uppercase'>
@@ -135,7 +153,7 @@ export const PatientCard = ({
           icon={<ImageIcon size={18} />}
           label='Rayos X'
           color='hover:text-blue-500 hover:bg-blue-50 dark:hover:bg-blue-500/10'
-          onClick={onOpenRadiology}
+          onClick={openRadiology}
         />
         <QuickActionButton
           icon={<CheckCircle2 size={18} />}
@@ -162,44 +180,9 @@ export const PatientCard = ({
 
         {/* NOTAS */}
         <div className='space-y-3 pb-4'>
-          <h3 className='text-[9px] font-black text-slate-400 uppercase tracking-[0.2em] flex items-center gap-2 px-1'>
-            <FileText size={14} /> Notas Evolución
-          </h3>
-
-          <div
-            className='
-            text-[11px]
-            text-slate-600 dark:text-slate-300
-            font-medium
-            leading-relaxed
-            bg-slate-50/70 dark:bg-slate-800/50
-            p-5
-            rounded-[28px]
-            border border-slate-200/50 dark:border-slate-700
-            italic
-            min-h-6.25 
-          '
-          >
-            {notes || 'No hay notas registradas.'}
-          </div>
+          <PatientNotes patientId={patientId} /> 
+        
         </div>
-      </div>
-
-      {/* FOOTER */}
-      <div
-        className='
-        px-8 py-4
-        bg-slate-900
-        dark:bg-slate-950
-        flex items-center justify-between
-      '
-      >
-        <span className='text-[8px] font-black text-slate-400 uppercase tracking-widest'>
-          Última Cita
-        </span>
-        <span className='text-[10px] font-black text-white uppercase italic'>
-          12 Oct, 2026
-        </span>
       </div>
     </div>
   )

@@ -16,6 +16,7 @@ export const NewPatientModal = ({
   const [formData, setFormData] = useState({
     name: '',
     age: '',
+    doctor: '',
     status: 'Nuevo Ingreso',
     allergies: 'Ninguna',
   })
@@ -29,7 +30,8 @@ export const NewPatientModal = ({
       setFormData({
         name: '',
         age: '',
-        status: 'Nuevo Ingreso',
+        doctor: '',
+        status: 'Nuevo Ingreso',  
         allergies: 'Ninguna',
       })
       onClose()
@@ -128,6 +130,40 @@ export const NewPatientModal = ({
                 />
               </div>
             </div>
+
+            {/* DOCTOR */}
+<div className='space-y-1'>
+  <label className='text-[9px] font-black text-slate-400 uppercase tracking-widest'>
+    Doctor Asignado
+  </label>
+
+  <div className='relative'>
+    <User
+      className='absolute left-4 top-1/2 -translate-y-1/2 text-slate-300 dark:text-slate-600'
+      size={18}
+    />
+
+    <input
+      type='text'
+      value={formData.doctor}
+      onChange={(e) =>
+        setFormData({
+          ...formData,
+          doctor: e.target.value,
+        })
+      }
+      placeholder='Ej. Dr. Juan Pérez'
+      className='w-full pl-12 pr-4 py-3
+      bg-white/60 dark:bg-slate-800/60
+      border border-slate-200 dark:border-slate-700
+      rounded-xl font-semibold text-sm
+      text-slate-800 dark:text-slate-100
+      backdrop-blur-xl
+      focus:ring-2 focus:ring-blue-500
+      outline-none'
+    />
+  </div>
+</div>
 
             {/* ESTADO */}
             <div className='space-y-1'>

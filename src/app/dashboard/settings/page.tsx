@@ -32,10 +32,10 @@ export default function SettingsPage() {
   }
 
   return (
-    <div className='px-4 py-6 sm:p-8 max-w-6xl mx-auto space-y-8 text-slate-800 dark:text-white'>
+    <div className='px-4 py-6 sm:p-8 max-w-7xl mx-auto space-y-6'>
       {/* Header */}
       <div className='space-y-2'>
-        <h2 className='text-2xl sm:text-3xl font-black tracking-tight italic uppercase'>
+        <h2 className='text-3xl font-black uppercase italic tracking-tight'>
           Configuración Pro
         </h2>
         <p className='text-sm sm:text-base text-slate-500 dark:text-slate-400 font-medium'>

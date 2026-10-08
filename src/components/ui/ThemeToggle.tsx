@@ -15,7 +15,7 @@ export default function ThemeToggle() {
 
   if (!mounted) {
     return (
-      <div className='w-full h-10 bg-slate-100 dark:bg-slate-800 rounded-xl animate-pulse' />
+      <div className="w-10 h-10 bg-slate-100 dark:bg-slate-800 rounded-xl animate-pulse" />
     )
   }
 
@@ -25,44 +25,39 @@ export default function ThemeToggle() {
     <button
       onClick={() => setTheme(isDark ? 'light' : 'dark')}
       className={`
-        w-full flex items-center justify-between px-4 py-3 rounded-xl 
-        transition-all duration-500 group relative overflow-hidden
+        w-10 h-10 flex items-center justify-center rounded-xl 
+        transition-all duration-300 group relative overflow-hidden shadow-sm
         ${
           isDark
-            ? 'bg-slate-800 text-yellow-400 border border-slate-700'
-            : 'bg-slate-100 text-slate-600 border border-slate-200'
+            ? 'bg-[#0f172a] text-amber-400 border border-slate-800/60 hover:bg-slate-800/50'
+            : 'bg-white text-indigo-600 border border-slate-200 hover:bg-slate-50'
         }
       `}
-      aria-label='Cambiar tema'
+      aria-label="Cambiar tema"
+      title={isDark ? "Cambiar a Modo Claro" : "Cambiar a Modo Oscuro"}
     >
-      <div className='flex items-center gap-3 z-10'>
+      <div className="z-10 flex items-center justify-center">
+        {/* 🌟 LÓGICA CORREGIDA: Si está oscuro, muestra el Sol para cambiar a claro */}
         {isDark ? (
-          <Moon
-            size={18}
-            className='transition-transform group-hover:rotate-12'
-          />
-        ) : (
           <Sun
             size={18}
-            className='transition-transform group-hover:rotate-45'
+            className="transition-transform duration-500 group-hover:rotate-45"
+          />
+        ) : (
+          <Moon
+            size={18}
+            className="transition-transform duration-500 group-hover:-rotate-12"
           />
         )}
-        <span className='text-[10px] font-black uppercase tracking-widest'>
-          {isDark ? 'Modo Oscuro' : 'Modo Claro'}
-        </span>
       </div>
 
-      {/* Efecto visual de fondo al pasar el mouse */}
+      {/* Efecto visual de destello de fondo al pasar el mouse */}
       <div
         className={`
-        absolute inset-0 opacity-0 group-hover:opacity-10 transition-opacity
-        ${isDark ? 'bg-yellow-400' : 'bg-blue-600'}
-      `}
+          absolute inset-0 opacity-0 group-hover:opacity-10 transition-opacity duration-300
+          ${isDark ? 'bg-amber-400' : 'bg-indigo-600'}
+        `}
       />
-
-      <div className='text-[8px] font-bold opacity-50 uppercase tracking-tighter z-10'>
-        Shift + T
-      </div>
     </button>
   )
 }

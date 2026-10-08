@@ -32,42 +32,62 @@ export default function DashboardPage() {
     else setGreeting('Buenas noches')
   }
 
-  const loadStats = () => {
-    const patients = JSON.parse(
-      localStorage.getItem('biohealth_patients') || '[]',
+  const loadStats = async () => {
+    try {
+      /* ================= PATIENTS ================= */
+      const patientsRes = await fetch('/api/patients')
+      const patients = await patientsRes.json()
+
+      /* ================= APPOINTMENTS ================= */
+      const appointmentsRes = await fetch('/api/appointments')
+      const appointments = await appointmentsRes.json()
+
+      /* ================= INVENTORY ================= */
+      const inventoryRes = await fetch('/api/inventory')
+      const inventory = await inventoryRes.json()
+
+      /* ================= TODAY ================= */
+      const today = new Date().toISOString().split('T')[0]
+
+      const todayAppointments = appointments.filter((a: any) => {
+        const appointmentDate = a.date?.split('T')[0]
+
+        return appointmentDate === today
+      }).length
+      /* ================= LOW STOCK ================= */
+      const lowStock = inventory.filter((i: any) => i.stock <= i.min).length
+
+      /* ================= REVENUE ================= */
+
+     const now = new Date()
+
+const currentMonth = now.getMonth()
+const currentYear = now.getFullYear()
+
+const totalRevenue = appointments
+  .filter((a: any) => {
+    if (a.status_payment !== 'Pagado') return false
+
+    const date = new Date(a.date)
+
+    return (
+      date.getMonth() === currentMonth &&
+      date.getFullYear() === currentYear
     )
+  })
+  .reduce((sum: number, a: any) => {
+    return sum + (Number(a.price) || 0)
+  }, 0)
 
-    const appointments = JSON.parse(
-      localStorage.getItem('biohealth_appointments') || '[]',
-    )
-
-    const inventory = JSON.parse(
-      localStorage.getItem('biohealth_inventory') || '[]',
-    )
-
-    const billing = JSON.parse(
-      localStorage.getItem('biohealth_billing') || '[]',
-    )
-
-    const today = new Date().toISOString().split('T')[0]
-
-    const todayAppointments = appointments.filter(
-      (a: any) => a.date === today,
-    ).length
-
-    const lowStock = inventory.filter((i: any) => i.stock <= i.min).length
-
-    const totalRevenue = billing.reduce(
-      (sum: number, b: any) => sum + (b.amount || 0),
-      0,
-    )
-
-    setStats({
-      totalPatients: patients.length,
-      todayAppointments,
-      totalRevenue,
-      lowStockCount: lowStock,
-    })
+      setStats({
+        totalPatients: patients.length || 0,
+        todayAppointments,
+        totalRevenue,
+        lowStockCount: lowStock,
+      })
+    } catch (error) {
+      console.error('Dashboard error:', error)
+    }
   }
 
   return (

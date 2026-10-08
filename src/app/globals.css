@@ -1,104 +1,87 @@
-@import 'tailwindcss';
+@import "tailwindcss";
 
 @theme {
   --color-clinical-500: #2563eb;
   --transition-delay-theme: 500ms;
 }
 
+:root {
+  /* 🌤️ MODO CLARO PRO VARIABLES */
+  --background: #f8fafc;
+  --foreground: #0f172a;
+  --card: #ffffff;
+  --card-foreground: #1e293b;
+  --border: #e2e8f0;
+  --muted: #64748b;
+  --primary: #2563eb;
+}
+
+.dark {
+  /* 🌙 MODO OSCURO PREMIUM VARIABLES */
+  --background: #070b19;
+  --foreground: #f1f5f9;
+  --card: #0f172a;
+  --card-foreground: #f8fafc;
+  --border: #1e293b;
+  --muted: #94a3b8;
+}
+
+/* ==========================================================================
+   BASE STYLES (Fuerza fondos reactivos en el HTML/Body)
+   ========================================================================== */
 @layer base {
-  :root {
-    /* 🌤️ MODO CLARO PRO */
-    --background: #eef2f7;
-    --foreground: #0f172a;
-
-    --card: #f8fafc;
-    --card-foreground: #1e293b;
-
-    --border: #e2e8f0;
-    --muted: #64748b;
-
-    --primary: #2563eb;
-  }
-
-  .dark {
-    /* 🌙 MODO OSCURO (EL TUYO PERFECCIONADO) */
-    --background: #020617;
-    --foreground: #f1f5f9;
-
-    --card: rgba(15, 23, 42, 0.7);
-    --card-foreground: #f8fafc;
-
-    --border: #1e293b;
-    --muted: #94a3b8;
-  }
-
-  html,
-  body {
-    background: radial-gradient(circle at top, #f1f5f9, #e2e8f0);
+  html, body {
+    background-color: var(--background)!important;
     color: var(--foreground);
     min-height: 100vh;
-    @apply antialiased transition-colors duration-500;
-  }
-
-  .dark body {
-    background: #020617;
+    font-family: var(--font-sans);
+    transition: background-color 0.3s ease, color 0.3s ease;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
   }
 }
 
+/* ==========================================================================
+   COMPONENTS UTILITIES (Híbridos automáticos)
+   ========================================================================== */
 @layer components {
-  /* 🟦 CARD BASE */
+  /* 🟦 CARD BASE AUTOREACTIVA: Cambia sola sin meter clases extras */
   .card-clinical {
-    background: var(--card);
+    background-color: var(--card);
     color: var(--card-foreground);
     border: 1px solid var(--border);
     border-radius: 2rem;
-    @apply transition-all duration-500 shadow-md;
+    transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+    box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05);
   }
 
   .card-clinical:hover {
-    @apply -translate-y-1 shadow-xl;
+    transform: translateY(-4px);
+    box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1);
   }
 
-  /* 🌙 CARD OSCURA PREMIUM */
-  .card-clinical-dark {
-    background: linear-gradient(145deg, #020617, #0f172a);
-    border: 1px solid #1e293b;
-    color: white;
-    border-radius: 2rem;
-    @apply transition-all duration-500 shadow-xl;
-  }
-
-  .card-clinical-dark:hover {
-    @apply -translate-y-2 shadow-2xl shadow-blue-500/10;
-    border-color: #3b82f6;
-  }
-
-  /* 🌤️ CARD LIGHT PREMIUM */
-  .card-clinical-light {
-    background: linear-gradient(145deg, #ffffff, #f1f5f9);
-    border: 1px solid #e2e8f0;
-    color: #0f172a;
-    border-radius: 2rem;
-    @apply transition-all duration-500 shadow-md;
-  }
-
-  .card-clinical-light:hover {
-    @apply -translate-y-1 shadow-xl;
-  }
-
-  input,
-  select,
-  textarea {
-    @apply bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-800 text-slate-900 dark:text-white rounded-xl transition-colors;
+  /* Control global automático para elementos de formulario */
+  input, select, textarea {
+    background-color: var(--card);
+    border: 1px solid var(--border);
+    color: var(--foreground);
+    border-radius: 0.75rem;
+    transition: border-color 0.2s, background-color 0.2s;
   }
 }
 
-/* Scroll */
+/* ==========================================================================
+   SCROLLBAR COMFORT
+   ========================================================================== */
 ::-webkit-scrollbar {
   width: 8px;
 }
+::-webkit-scrollbar-track {
+  background: transparent;
+}
 ::-webkit-scrollbar-thumb {
   background: #cbd5e1;
+  border-radius: 9999px;
 }
 .dark ::-webkit-scrollbar-thumb {
   background: #334155;

@@ -1,4 +1,5 @@
 'use client'
+
 import React, { useState, useEffect } from 'react'
 import {
   Plus,
@@ -12,6 +13,7 @@ import {
   Box,
   X,
 } from 'lucide-react'
+
 import jsPDF from 'jspdf'
 import autoTable from 'jspdf-autotable'
 
@@ -20,25 +22,25 @@ const CATEGORIES = [
     id: 'anestesia',
     name: 'Anestesia',
     icon: Syringe,
-    activeColor: 'text-blue-600 bg-blue-50',
+    active: 'text-blue-600 bg-blue-50',
   },
   {
     id: 'resinas',
     name: 'Resinas',
     icon: FlaskConical,
-    activeColor: 'text-blue-600 bg-blue-50',
+    activeClass: 'text-purple-600 bg-purple-50',
   },
   {
     id: 'bioseguridad',
     name: 'Protección',
     icon: ShieldCheck,
-    activeColor: 'text-emerald-600 bg-emerald-50',
+    activeClass: 'text-emerald-600 bg-emerald-50',
   },
   {
     id: 'otros',
     name: 'Otros',
     icon: Box,
-    activeColor: 'text-slate-600 bg-slate-50',
+    activeClass: 'text-slate-600 bg-slate-100',
   },
 ]
 
@@ -46,6 +48,8 @@ export default function InventoryPage() {
   const [inventory, setInventory] = useState<any[]>([])
   const [searchTerm, setSearchTerm] = useState('')
   const [showAddModal, setShowAddModal] = useState(false)
+  const [selectedCategory, setSelectedCategory] = useState('all')
+
   const [newItem, setNewItem] = useState({
     name: '',
     category: 'otros',
@@ -54,210 +58,419 @@ export default function InventoryPage() {
     unit: 'unidades',
   })
 
+  /* ===================== LOAD ===================== */
   useEffect(() => {
-    const saved = localStorage.getItem('biohealth_inventory')
-    if (saved) setInventory(JSON.parse(saved))
+    fetchInventory()
   }, [])
 
-  const saveInventory = (newInv: any[]) => {
-    setInventory(newInv)
-    localStorage.setItem('biohealth_inventory', JSON.stringify(newInv))
+  const fetchInventory = async () => {
+    try {
+      const res = await fetch('/api/inventory')
+      const data = await res.json()
+
+      console.log('INVENTORY =>', data)
+
+      setInventory(data || [])
+    } catch (error) {
+      console.error(error)
+    }
   }
 
-  const addItem = (e: React.FormEvent) => {
+  /* ===================== CREATE ===================== */
+  const addItem = async (e: React.FormEvent) => {
     e.preventDefault()
-    saveInventory([...inventory, { ...newItem, id: Date.now().toString() }])
-    setShowAddModal(false)
-    setNewItem({
-      name: '',
-      category: 'otros',
-      stock: 0,
-      min: 5,
-      unit: 'unidades',
-    })
+
+    try {
+      if (!newItem.name.trim()) {
+        alert('Escribe un nombre')
+        return
+      }
+
+      await fetch('/api/inventory', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify(newItem),
+      })
+
+      await fetchInventory()
+
+      setShowAddModal(false)
+
+      setNewItem({
+        name: '',
+        category: 'otros',
+        stock: 0,
+        min: 5,
+        unit: 'unidades',
+      })
+    } catch (error) {
+      console.error(error)
+      alert('Error creando producto')
+    }
   }
 
+  /* ===================== DELETE ===================== */
+  const deleteItem = async (id: string) => {
+    if (!confirm('¿Eliminar material?')) return
+
+    try {
+      await fetch(`/api/inventory/${id}`, {
+        method: 'DELETE',
+      })
+
+      setInventory(inventory.filter((i) => i.id !== id))
+    } catch (error) {
+      console.error(error)
+      alert('Error eliminando')
+    }
+  }
+
+  /* ===================== PDF ===================== */
   const generateOrder = () => {
     const doc = new jsPDF()
-    const settings = JSON.parse(
-      localStorage.getItem('biohealth_settings') || '{}',
-    )
-    const clinicName = settings.name?.toUpperCase() || 'BIOHEALTH CLINIC'
+
     const lowStock = inventory.filter((i) => i.stock <= i.min)
 
-    if (lowStock.length === 0) return alert('✅ El inventario está completo.')
+    if (lowStock.length === 0) {
+      alert('✅ Todo el inventario está completo')
+      return
+    }
 
     doc.setFontSize(20)
     doc.text('ORDEN DE COMPRA', 14, 20)
 
     autoTable(doc, {
-      head: [['Insumo', 'Stock', 'Mínimo']],
-      body: lowStock.map((i) => [i.name, i.stock, i.min]),
+      head: [['Producto', 'Stock', 'Mínimo', 'Unidad']],
+      body: lowStock.map((i) => [i.name, i.stock, i.min, i.unit]),
       startY: 30,
     })
 
-    doc.save(`Orden_${clinicName}.pdf`)
+    doc.save('Orden_Clinica.pdf')
   }
 
+  /* ===================== FILTERS ===================== */
+  const filteredInventory = inventory.filter((i) => {
+    const matchesSearch = (i.name || '')
+      .toLowerCase()
+      .includes(searchTerm.toLowerCase())
+
+    const matchesCategory =
+      selectedCategory === 'all' || i.category === selectedCategory
+
+    return matchesSearch && matchesCategory
+  })
+
   return (
-    <div className='px-4 py-6 sm:p-8 space-y-6 sm:space-y-8 max-w-7xl mx-auto'>
-      {/* HEADER */}
-      <div className='flex flex-col sm:flex-row sm:justify-between sm:items-end gap-6'>
+    <div className='px-4 py-6 sm:p-8 max-w-7xl mx-auto space-y-6'>
+      {/* ================= HEADER ================= */}
+      <div className='flex flex-col md:flex-row justify-between gap-4'>
         <div>
-          <h2 className='text-2xl sm:text-3xl font-black text-slate-800 tracking-tight italic uppercase'>
-            Inventario
-          </h2>
-          <p className='text-slate-500 font-medium text-sm'>
-            Gestión de insumos y materiales clínicos.
+          <h1 className='text-3xl font-black uppercase italic tracking-tight'>
+            Inventario Clínico
+          </h1>
+
+          <p className='text-slate-500 mt-1'>
+            Control de materiales odontológicos
           </p>
         </div>
 
-        <div className='flex flex-col sm:flex-row gap-3 w-full sm:w-auto'>
+        <div className='flex gap-3'>
           <button
             onClick={generateOrder}
-            className='w-full sm:w-auto p-4 bg-white border border-slate-200 rounded-2xl text-slate-400 hover:text-blue-600 hover:border-blue-200 transition-all shadow-sm flex justify-center'
+            className='
+              bg-white text-slate-700 border border-slate-300
+              hover:bg-slate-100
+
+              dark:bg-slate-800 dark:text-white dark:border-slate-700
+              dark:hover:bg-slate-900
+
+              px-4 py-3 rounded-2xl shadow-sm
+              transition flex items-center gap-2
+            '
           >
-            <FileText size={20} />
+            <FileText size={18} />
+            PDF
           </button>
 
           <button
             onClick={() => setShowAddModal(true)}
-            className='w-full sm:w-auto bg-blue-600 text-white px-6 py-4 rounded-2xl font-black text-xs uppercase tracking-widest flex items-center justify-center gap-2 hover:bg-slate-900 transition-all shadow-xl shadow-blue-100 active:scale-95'
+            className='bg-blue-600 hover:bg-blue-500 text-white px-5 py-3 rounded-2xl shadow-lg transition flex items-center gap-2'
           >
-            <Plus size={18} /> Agregar Material
+            <Plus size={18} />
+            Agregar
           </button>
         </div>
       </div>
 
-      {/* BUSCADOR */}
-      <div className='relative group'>
-        <Search
-          className='absolute left-4 sm:left-6 top-1/2 -translate-y-1/2 text-slate-300 group-focus-within:text-blue-600 transition-colors'
-          size={18}
-        />
-        <input
-          type='text'
-          placeholder='Escribe para buscar material...'
-          className='w-full bg-white border border-slate-200 rounded-2xl sm:rounded-[24px] pl-12 sm:pl-16 pr-5 py-4 sm:py-5 font-bold text-sm sm:text-base text-slate-600 outline-none focus:ring-4 focus:ring-blue-50 focus:border-blue-500 transition-all shadow-sm'
-          value={searchTerm}
-          onChange={(e) => setSearchTerm(e.target.value)}
-        />
+      {/* ================= SEARCH ================= */}
+      <div className='bg-white border rounded-3xl p-4 shadow-sm'>
+        <div className='relative'>
+          <Search
+            size={18}
+            className='absolute left-3 top-1/2 -translate-y-1/2 text-slate-400'
+          />
+
+          <input
+            placeholder='Buscar material...'
+            value={searchTerm}
+            onChange={(e) => setSearchTerm(e.target.value)}
+            className='
+              w-full pl-10 pr-4 py-3
+              rounded-2xl
+              border border-slate-200
+              outline-none
+              focus:ring-2 focus:ring-blue-500
+            '
+          />
+        </div>
       </div>
 
-      {/* GRID */}
-      <div className='grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5 sm:gap-6'>
-        {inventory
-          .filter((i) =>
-            i.name.toLowerCase().includes(searchTerm.toLowerCase()),
+      {/* ================= CATEGORIES ================= */}
+      <div className='grid grid-cols-2 md:grid-cols-4 gap-4'>
+        <button
+          onClick={() => setSelectedCategory('all')}
+          className={`
+    p-4 rounded-2xl border text-left transition shadow-sm
+
+    ${
+      selectedCategory === 'all'
+        ? `
+          border-blue-500 bg-blue-50 text-blue-700
+          dark:bg-blue-500/20 dark:border-blue-500 dark:text-blue-300
+        `
+        : `
+          bg-white text-slate-800 border-slate-200
+          hover:bg-slate-50
+
+          dark:bg-slate-900
+          dark:text-slate-100
+          dark:border-slate-700
+          dark:hover:bg-slate-800
+        `
+    }
+  `}
+        >
+          <p className='font-bold'>Todos</p>
+        </button>
+
+        {CATEGORIES.map((cat) => {
+          const Icon = cat.icon
+
+          return (
+            <button
+              key={cat.id}
+              onClick={() => setSelectedCategory(cat.id)}
+              className={`
+    p-4 rounded-2xl border transition text-left
+    shadow-sm
+
+    ${
+      selectedCategory === cat.id
+        ? cat.activeClass
+        : `
+          bg-white text-slate-800 border-slate-200
+          hover:bg-slate-50
+
+          dark:bg-slate-900
+          dark:text-slate-100
+          dark:border-slate-700
+          dark:hover:bg-slate-800
+        `
+    }
+  `}
+            >
+              <div className='flex items-center gap-2'>
+                <Icon
+                  size={20}
+                  className='text-slate-700 dark:text-slate-200'
+                />
+
+                <p className='font-bold text-base'>{cat.name}</p>
+              </div>
+            </button>
           )
-          .map((item) => {
-            const cat =
-              CATEGORIES.find((c) => c.id === item.category) || CATEGORIES[3]
-            const isLow = item.stock <= item.min
+        })}
+      </div>
 
-            return (
-              <div
-                key={item.id}
-                className='bg-white p-5 sm:p-7 rounded-2xl sm:rounded-[35px] border border-slate-100 shadow-sm hover:shadow-xl hover:-translate-y-1 transition-all relative group overflow-hidden'
-              >
-                {isLow && (
-                  <div className='absolute top-0 left-0 w-full h-1 bg-rose-500' />
-                )}
+      {/* ================= GRID ================= */}
+      <div className='grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-5'>
+        {filteredInventory.map((item) => {
+          const isLow = item.stock <= item.min
 
-                <div className='flex justify-between items-start mb-4 sm:mb-6'>
+          const percent = Math.min((item.stock / item.min) * 100, 100)
+
+          return (
+            <div
+              key={item.id}
+              className='bg-white dark:bg-slate-900
+  border border-slate-200 dark:border-slate-700
+  rounded-3xl
+  p-5
+  shadow-sm hover:shadow-md
+  transition'
+            >
+              {/* TOP */}
+              <div className='flex justify-between items-start'>
+                <div>
+                  <h3 className='font-black text-lg text-slate-900 dark:text-white'>
+                    {item.name}
+                  </h3>
+
+                  <p className='text-sm text-slate-500 dark:text-slate-400 capitalize'>
+                    {item.category}
+                  </p>
+                </div>
+
+                <button
+                  onClick={() => deleteItem(item.id)}
+                  className=' bg-red-50 dark:bg-red-500/10
+  text-red-500 dark:text-red-400
+  p-2 rounded-xl
+  hover:bg-red-100 dark:hover:bg-red-500/20
+  transition'
+                >
+                  <Trash2 size={16} />
+                </button>
+              </div>
+
+              {/* STOCK */}
+              <div className='mt-6 space-y-2'>
+                <div className='flex justify-between text-sm text-slate-700 dark:text-slate-300'>
+                  <span>Stock</span>
+
+                  <span className='font-bold'>
+                    {item.stock} {item.unit}
+                  </span>
+                </div>
+
+                {/* PROGRESS */}
+                <div className='h-3  bg-slate-100 dark:bg-slate-800 rounded-full overflow-hidden'>
                   <div
-                    className={`p-3 sm:p-4 rounded-xl ${
-                      isLow ? 'bg-rose-50 text-rose-500' : cat.activeColor
-                    }`}
-                  >
-                    <cat.icon size={20} />
-                  </div>
-
-                  <button
-                    onClick={() =>
-                      saveInventory(inventory.filter((i) => i.id !== item.id))
-                    }
-                    className='opacity-100 sm:opacity-0 sm:group-hover:opacity-100 p-2 text-slate-300 hover:text-rose-500 transition-all'
-                  >
-                    <Trash2 size={16} />
-                  </button>
+                    style={{
+                      width: `${percent}%`,
+                    }}
+                    className={`
+                      h-full rounded-full transition-all
+                      ${isLow ? 'bg-red-500' : 'bg-emerald-500'}
+                    `}
+                  />
                 </div>
 
-                <h3 className='font-black text-slate-800 uppercase text-[11px] tracking-widest'>
-                  {item.name}
-                </h3>
-
-                <div className='mt-3 sm:mt-4 flex items-baseline gap-2'>
-                  <span
-                    className={`text-3xl sm:text-4xl font-black tracking-tighter ${
-                      isLow ? 'text-rose-500' : 'text-slate-900'
-                    }`}
-                  >
-                    {item.stock}
-                  </span>
-                  <span className='text-[10px] font-black text-slate-400 uppercase'>
-                    {item.unit}
-                  </span>
-                </div>
-
-                {isLow ? (
-                  <div className='mt-4 flex items-center gap-2 text-rose-500 bg-rose-50 p-2 rounded-xl'>
-                    <AlertTriangle size={14} />
-                    <span className='text-[9px] font-black uppercase'>
-                      Stock Crítico
-                    </span>
-                  </div>
-                ) : (
-                  <div className='mt-4 flex items-center gap-2 text-emerald-500'>
-                    <div className='w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse' />
-                    <span className='text-[9px] font-black uppercase'>
-                      En Existencia
-                    </span>
+                {/* ALERT */}
+                {isLow && (
+                  <div className='flex items-center gap-2 text-red-500 text-sm mt-3'>
+                    <AlertTriangle size={16} />
+                    Stock bajo
                   </div>
                 )}
               </div>
-            )
-          })}
+            </div>
+          )
+        })}
       </div>
 
-      {/* MODAL */}
+      {/* EMPTY */}
+      {filteredInventory.length === 0 && (
+        <div
+          className='
+    bg-white dark:bg-slate-900
+    border border-slate-200 dark:border-slate-700
+    rounded-3xl p-10 text-center
+  '
+        >
+          <Box
+            className='mx-auto text-slate-300 dark:text-slate-600'
+            size={50}
+          />
+
+          <h3 className='font-bold mt-4 text-slate-800 dark:text-white'>
+            No hay materiales
+          </h3>
+
+          <p className='text-slate-500 dark:text-slate-400 text-sm mt-1'>
+            Agrega tu primer producto al inventario
+          </p>
+        </div>
+      )}
+
+      {/* ================= MODAL ================= */}
       {showAddModal && (
-        <div className='fixed inset-0 z-[100] flex items-center justify-center bg-black/40 backdrop-blur-sm p-4'>
-          <div className='w-full max-w-md rounded-2xl sm:rounded-[32px] bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-2xl max-h-[90vh] overflow-y-auto'>
+        <div className='fixed inset-0 z-50 bg-black/50 backdrop-blur-sm flex justify-center items-center p-4'>
+          <form
+            onSubmit={addItem}
+            className='
+            w-full max-w-md
+  bg-white dark:bg-slate-900
+  border border-slate-200 dark:border-slate-700
+  rounded-3xl
+  shadow-2xl
+  p-6
+  space-y-5
+            '
+          >
             {/* HEADER */}
-            <div className='p-6 flex justify-between items-center border-b border-slate-200 dark:border-slate-800'>
-              <h3 className='font-black text-sm uppercase tracking-tight text-slate-800 dark:text-white'>
-                Nuevo Insumo
-              </h3>
+            <div className='flex justify-between items-center'>
+              <h2 className='text-3xl font-black uppercase italic text-slate-900 dark:text-white'>
+                Nuevo Material
+              </h2>
 
               <button
+                type='button'
                 onClick={() => setShowAddModal(false)}
-                className='p-2 rounded-xl hover:bg-black/5 dark:hover:bg-white/5 transition'
+                className=' p-2 rounded-xl
+  hover:bg-slate-100 dark:hover:bg-slate-800
+  text-slate-600 dark:text-slate-300'
               >
-                <X size={20} />
+                <X size={18} />
               </button>
             </div>
 
-            {/* FORMULARIO */}
-            <form onSubmit={addItem} className='p-6 sm:p-8 space-y-5'>
-              {/* NOMBRE */}
+            {/* NAME */}
+            <div>
+              <label className='text-sm font-bold text-slate-700 dark:text-slate-200'>
+                Nombre
+              </label>
+
               <input
                 required
-                placeholder='Nombre del material'
-                className='w-full px-4 py-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 font-bold'
                 value={newItem.name}
                 onChange={(e) =>
-                  setNewItem({ ...newItem, name: e.target.value })
+                  setNewItem({
+                    ...newItem,
+                    name: e.target.value,
+                  })
                 }
+                placeholder='Ej: Lidocaína'
+                className='
+                  mt-1 w-full px-4 py-3
+                  border rounded-2xl
+                  outline-none
+                  focus:ring-2 focus:ring-blue-500
+                '
               />
+            </div>
 
-              {/* CATEGORIA */}
+            {/* CATEGORY */}
+            <div>
+              <label className='text-sm font-bold text-slate-700 dark:text-slate-200'>
+                Categoría
+              </label>
+
               <select
-                className='w-full px-4 py-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 font-bold'
                 value={newItem.category}
                 onChange={(e) =>
-                  setNewItem({ ...newItem, category: e.target.value })
+                  setNewItem({
+                    ...newItem,
+                    category: e.target.value,
+                  })
                 }
+                className='
+                  mt-1 w-full px-4 py-3
+                  border rounded-2xl
+                  outline-none
+                '
               >
                 {CATEGORIES.map((cat) => (
                   <option key={cat.id} value={cat.id}>
@@ -265,48 +478,91 @@ export default function InventoryPage() {
                   </option>
                 ))}
               </select>
+            </div>
 
-              {/* STOCK */}
-              <input
-                type='number'
-                placeholder='Cantidad en stock'
-                className='w-full px-4 py-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 font-bold'
-                value={newItem.stock}
-                onChange={(e) =>
-                  setNewItem({ ...newItem, stock: Number(e.target.value) })
-                }
-              />
+            {/* STOCK */}
+            <div className='grid grid-cols-2 gap-3'>
+              <div>
+                <label className='text-sm font-bold text-slate-700 dark:text-slate-200'>
+                  Stock
+                </label>
 
-              {/* STOCK MINIMO */}
-              <input
-                type='number'
-                placeholder='Stock mínimo'
-                className='w-full px-4 py-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 font-bold'
-                value={newItem.min}
-                onChange={(e) =>
-                  setNewItem({ ...newItem, min: Number(e.target.value) })
-                }
-              />
+                <input
+                  type='number'
+                  value={newItem.stock}
+                  onChange={(e) =>
+                    setNewItem({
+                      ...newItem,
+                      stock: Number(e.target.value),
+                    })
+                  }
+                  className='
+                    mt-1 w-full px-4 py-3
+                    border rounded-2xl
+                  '
+                />
+              </div>
 
-              {/* UNIDAD */}
+              <div>
+                <label className='text-sm font-bold text-slate-700 dark:text-slate-200'>
+                  Mínimo
+                </label>
+
+                <input
+                  type='number'
+                  value={newItem.min}
+                  onChange={(e) =>
+                    setNewItem({
+                      ...newItem,
+                      min: Number(e.target.value),
+                    })
+                  }
+                  className='
+                    mt-1 w-full px-4 py-3
+                    border rounded-2xl
+                  '
+                />
+              </div>
+            </div>
+
+            {/* UNIT */}
+            <div>
+              <label className='text-sm font-bold text-slate-700 dark:text-slate-200'>
+                Unidad
+              </label>
+
               <input
-                placeholder='Unidad (ej: piezas, cajas, ml)'
-                className='w-full px-4 py-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 font-bold'
                 value={newItem.unit}
                 onChange={(e) =>
-                  setNewItem({ ...newItem, unit: e.target.value })
+                  setNewItem({
+                    ...newItem,
+                    unit: e.target.value,
+                  })
                 }
+                placeholder='Ej: cajas'
+                className='
+                  mt-1 w-full px-4 py-3
+                  border rounded-2xl
+                '
               />
+            </div>
 
-              {/* BOTON */}
-              <button
-                type='submit'
-                className='w-full py-4 rounded-2xl text-xs font-black uppercase bg-blue-600 text-white hover:bg-blue-500 transition-all'
-              >
-                Añadir al Inventario
-              </button>
-            </form>
-          </div>
+            {/* BUTTON */}
+            <button
+              type='submit'
+              className='
+                w-full py-3
+                rounded-2xl
+                bg-blue-600
+                hover:bg-blue-500
+                text-white
+                font-bold
+                transition
+              '
+            >
+              Guardar Material
+            </button>
+          </form>
         </div>
       )}
     </div>
