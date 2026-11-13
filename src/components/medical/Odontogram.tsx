@@ -4,9 +4,10 @@ import React, { useState } from 'react'
 import { RotateCcw } from 'lucide-react'
 
 interface OdontogramProps {
-  onDiagnosis: (toothId: number, status: string) => void
+  onDiagnosis: (toothId: number, status: string, note?: string) => void
   patientId: string
   teeth: Record<number, string>
+  notes?: Record<number, string>
 }
 
 type Diagnosis =
@@ -18,12 +19,8 @@ type Diagnosis =
   | 'cleaning'
   | null
 
-export default function Odontogram({
-  onDiagnosis,
-  teeth,
-}: OdontogramProps) {
-  const [selectedDiagnosis, setSelectedDiagnosis] =
-    useState<Diagnosis>(null)
+export default function Odontogram({ onDiagnosis, teeth }: OdontogramProps) {
+  const [selectedDiagnosis, setSelectedDiagnosis] = useState<Diagnosis>(null)
 
   const handleToothClick = (id: number) => {
     if (!selectedDiagnosis) return
@@ -67,10 +64,7 @@ export default function Odontogram({
     }
   }
 
-  const renderArcade = (
-    ids: number[],
-    position: 'top' | 'bottom'
-  ) => (
+  const renderArcade = (ids: number[], position: 'top' | 'bottom') => (
     <div className='flex flex-wrap justify-center gap-2 py-2'>
       {ids.map((id) => (
         <Tooth
@@ -144,27 +138,21 @@ export default function Odontogram({
       <div className='bg-white dark:bg-[#0f172a] border border-slate-200 dark:border-slate-800 p-6 rounded-[2rem]'>
         {renderArcade(
           [18, 17, 16, 15, 14, 13, 12, 11, 21, 22, 23, 24, 25, 26, 27, 28],
-          'top'
+          'top',
         )}
 
         <div className='h-px bg-slate-200 dark:bg-slate-800 w-full my-4' />
 
         {renderArcade(
           [48, 47, 46, 45, 44, 43, 42, 41, 31, 32, 33, 34, 35, 36, 37, 38],
-          'bottom'
+          'bottom',
         )}
       </div>
     </div>
   )
 }
 
-function Tooth({
-  id,
-  position,
-  className,
-  onClick,
-  disabled,
-}: any) {
+function Tooth({ id, position, className, onClick, disabled }: any) {
   return (
     <div
       onClick={!disabled ? onClick : undefined}
@@ -182,9 +170,7 @@ function Tooth({
 
       <div
         className={`w-8 h-11 border transition-all ${
-          position === 'top'
-            ? 'rounded-t-xl'
-            : 'rounded-b-xl'
+          position === 'top' ? 'rounded-t-xl' : 'rounded-b-xl'
         } ${className}`}
       />
 
@@ -197,12 +183,7 @@ function Tooth({
   )
 }
 
-function DiagnosisButton({
-  label,
-  color,
-  active,
-  onClick,
-}: any) {
+function DiagnosisButton({ label, color, active, onClick }: any) {
   const styles: any = {
     red: 'bg-rose-500 text-white border-rose-600',
     blue: 'bg-blue-600 text-white border-blue-700',
